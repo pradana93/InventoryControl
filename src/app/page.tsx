@@ -1,37 +1,15 @@
-'use client';
+import { Metadata } from 'next';
+import { SmartWorkbench } from '@/components/workbench/SmartWorkbench';
 
-import { Suspense } from 'react';
-import { DashboardView } from '@/components/dashboard/DashboardView';
-import { useEntity } from '@/hooks/useEntity';
+export const metadata: Metadata = {
+  title: 'Workbench | Inventory Control',
+  description: 'Dashboard personalisasi untuk tugas dan insight inventory Anda.',
+};
 
-function DashboardPageContent() {
-  const { entity, badge } = useEntity();
-
-  // Entity badge for display
-  const entityLabel = entity === 'ALL' ? 'Semua Entitas' : entity;
-
+export default function WorkbenchPage() {
   return (
-    <div className="min-h-screen bg-background px-4 py-6">
-      <div className="container mx-auto">
-        <div className="mb-6 flex flex-col gap-1">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-3xl font-bold tracking-tight">Inventory Dashboard</h1>
-            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.badge}`}>
-              {entityLabel}
-            </span>
-          </div>
-          <p className="text-muted-foreground text-base">Pantau stok gudang secara real-time</p>
-        </div>
-        <DashboardView initialEntity={entity} />
-      </div>
+    <div className="flex flex-col flex-1 p-4 md:p-6 lg:p-8">
+      <SmartWorkbench />
     </div>
-  );
-}
-
-export default function DashboardPage() {
-  return (
-    <Suspense fallback={<div className="min-h-screen bg-background px-4 py-6"><div className="container mx-auto"><p className="text-muted-foreground">Memuat dashboard…</p></div></div>}>
-      <DashboardPageContent />
-    </Suspense>
   );
 }
