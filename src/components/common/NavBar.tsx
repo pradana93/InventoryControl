@@ -36,6 +36,7 @@ import {
   SlidersHorizontal,
   Target,
   BookOpen,
+  Box,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useRef, useEffect } from 'react';
@@ -99,6 +100,7 @@ const navSections: NavSection[] = [
     collapsedLabel: 'Ops',
     items: [
       { href: '/inbound', icon: PlusCircle, label: 'Penerimaan (Inbound)', roles: ['super-admin', 'manager'] },
+      { href: '/inventory', icon: Box, label: 'Stok (Inventory)', roles: ['super-admin', 'manager', 'operator'] },
       { href: '/outbound', icon: Package, label: 'Picking List Generator', roles: ['super-admin', 'manager'] },
       { href: '/opname', icon: ClipboardCheck, label: 'Stock Opname', roles: ['super-admin', 'manager', 'operator'] },
       { href: '/labels', icon: QrCode, label: 'Label Rak & QR', roles: ['super-admin', 'manager'] },
