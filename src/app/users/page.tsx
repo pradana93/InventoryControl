@@ -24,7 +24,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, Loader2, UserPlus, Shield, Users, ChevronDown, Save, X } from 'lucide-react';
+import {
+  Plus,
+  Loader2,
+  UserPlus,
+  Shield,
+  Users,
+  ChevronDown,
+  Save,
+  X,
+  Trash2,
+  Key,
+  RefreshCw,
+  AlertCircle,
+} from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
 
@@ -57,6 +70,19 @@ export default function UsersPage() {
   const [newRole, setNewRole] = useState<'super-admin' | 'manager' | 'operator'>('operator');
   const [addLoading, setAddLoading] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+
+  // Delete user state
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteEmail, setDeleteEmail] = useState('');
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  // Reset password state
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
   // Edit role state
   const [editEmail, setEditEmail] = useState('');
@@ -163,6 +189,77 @@ export default function UsersPage() {
       addToast('error', error instanceof Error ? error.message : 'Gagal memperbarui role');
     } finally {
       setEditLoading(false);
+    }
+  };
+
+  // Handle delete user
+  const handleDeleteUser = async (email: string) => {
+    setDeleteEmail(email);
+    setDeleteError(null);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDeleteUser = async () => {
+    if (!deleteEmail) return;
+    setDeleteLoading(true);
+    setDeleteError(null);
+
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(deleteEmail)}`, {
+        method: 'DELETE',
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal menghapus pengguna');
+
+      addToast('success', 'Pengguna berhasil dihapus');
+      setDeleteDialogOpen(false);
+      setDeleteEmail('');
+      fetchUsers();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Gagal menghapus pengguna');
+      addToast('error', error instanceof Error ? error.message : 'Gagal menghapus pengguna');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  // Handle reset password
+  const handleResetPassword = (email: string) => {
+    setResetEmail(email);
+    setResetPassword('');
+    setResetError(null);
+    setResetDialogOpen(true);
+  };
+
+  const handleConfirmResetPassword = async () => {
+    if (!resetEmail || !resetPassword) return;
+    if (resetPassword.length < 6) {
+      setResetError('Password minimal 6 karakter');
+      return;
+    }
+    setResetLoading(true);
+    setResetError(null);
+
+    try {
+      const res = await fetch(`/api/users/${encodeURIComponent(resetEmail)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: resetPassword }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal mereset password');
+
+      addToast('success', 'Password pengguna berhasil diubah');
+      setResetDialogOpen(false);
+      setResetEmail('');
+      setResetPassword('');
+    } catch (error) {
+      setResetError(error instanceof Error ? error.message : 'Gagal mereset password');
+      addToast('error', error instanceof Error ? error.message : 'Gagal mereset password');
+    } finally {
+      setResetLoading(false);
     }
   };
 
@@ -323,6 +420,102 @@ export default function UsersPage() {
         </Dialog>
       </div>
 
+      {/* Delete confirmation dialog */}
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Hapus Pengguna</DialogTitle>
+            <DialogDescription>
+              Apakah Anda yakin ingin menghapus pengguna{' '}
+              <span className="font-mono">{deleteEmail}</span>? Tindakan ini tidak dapat dibatalkan.
+            </DialogDescription>
+          </DialogHeader>
+          {deleteError && (
+            <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-lg mb-4">
+              {deleteError}
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={deleteLoading}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmDeleteUser}
+              disabled={deleteLoading}
+            >
+              {deleteLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
+              {deleteLoading ? 'Menghapus...' : 'Hapus Pengguna'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset password dialog */}
+      <Dialog open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Reset Password</DialogTitle>
+            <DialogDescription>
+              Masukkan password baru untuk pengguna{' '}
+              <span className="font-mono">{resetEmail}</span>. Minimal 6 karakter.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="reset-password">Password Baru <span className="text-destructive">*</span></Label>
+              <Input
+                id="reset-password"
+                type="password"
+                value={resetPassword}
+                onChange={(e) => setResetPassword(e.target.value)}
+                placeholder="Minimal 6 karakter"
+                required
+                minLength={6}
+                disabled={resetLoading}
+              />
+            </div>
+            {resetError && (
+              <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-lg">
+                {resetError}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setResetDialogOpen(false)}
+              disabled={resetLoading}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmResetPassword}
+              disabled={resetLoading}
+            >
+              {resetLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
+              {resetLoading ? 'Menyimpan...' : 'Simpan Password'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* User List Table */}
       <Card>
         <CardHeader>
@@ -351,6 +544,7 @@ export default function UsersPage() {
                     <TableHead className="w-48">Role</TableHead>
                     <TableHead className="w-48">Dibuat Pada</TableHead>
                     <TableHead className="w-48">Dibuat Oleh</TableHead>
+                    <TableHead className="w-64">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -382,6 +576,36 @@ export default function UsersPage() {
                         {user.createdAt ? format(new Date(user.createdAt), 'dd MMM yyyy HH:mm', { locale: id }) : '-'}
                       </TableCell>
                       <TableCell className="text-sm">{user.createdBy || '-'}</TableCell>
+                      <TableCell className="w-64">
+                        <div className="flex items-center gap-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleResetPassword(user.email)}
+                            disabled={resetLoading && resetEmail === user.email}
+                            title="Reset Password"
+                          >
+                            {resetLoading && resetEmail === user.email ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Key className="h-3 w-3" />
+                            )}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleDeleteUser(user.email)}
+                            disabled={deleteLoading && deleteEmail === user.email}
+                            title="Hapus Pengguna"
+                          >
+                            {deleteLoading && deleteEmail === user.email ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                          </Button>
+                        </div>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

@@ -5,7 +5,7 @@
 > next steps. Update this file whenever significant work lands, so context survives
 > across sessions.
 >
-> **Last updated:** 2026-11-26
+> **Last updated:** 2026-12-10
 
 ---
 
@@ -371,9 +371,15 @@ Auto-deploys to the aliased production URL `inventory-control-five.vercel.app`.
       (PDF → allocate → confirm with RO → export) — user to confirm Excel opens cleanly.
 - [ ] Update all UI pages (Dashboard, Inbound, Outbound, Opname) to filter by Entity.
 - [ ] PDF parser robustness across varied Accurate export layouts (ongoing).
-- [ ] Consider a "delete user" UI action (API `deleteUser` exists in `user-service.ts`
-      but no button/route is wired up yet).
-- [ ] Consider password reset UI (API `updateUserPassword` exists, not exposed).
+- [x] **User Management UI lengkap**: tombol **Hapus** (dengan konfirmasi) dan **Reset Password**
+      per baris pengguna di `/users`; `DELETE /api/users/[email]` dan `PUT` (password) di
+      `src/app/api/users/[email]/route.ts` sudah diwire ke `deleteUser` / `updateUserPassword`.
+- [ ] Data Quality: High number of lots with `NULL` expiry dates impact FEFO accuracy. Requires process change at inbound.
+- [ ] Data Quality: 15 SKUs have zero unit cost, affecting valuation and ROP calculations.
+- [ ] Verify end-to-end outbound test after the `Picking_List` header reset
+      (PDF → allocate → confirm with RO → export) — user to confirm Excel opens cleanly.
+- [ ] Update all UI pages (Dashboard, Inbound, Outbound, Opname) to filter by Entity.
+- [ ] PDF parser robustness across varied Accurate export layouts (ongoing).
 
 ### ⏭️ Likely Next Steps
 1. **Phase 2: Inventory Calculator & Auto ROP** (see spec below):
