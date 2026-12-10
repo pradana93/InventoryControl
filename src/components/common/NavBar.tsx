@@ -224,15 +224,6 @@ export function NavBar() {
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Mobile Theme Toggle (Terang/Gelap) */}
-          <button
-            onClick={toggleMode}
-            className="flex items-center justify-center h-9 w-9 rounded-lg hover:bg-muted text-foreground transition-colors"
-            aria-label={mode === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
-            title={mode === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
-          >
-            {mode === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </button>
           {/* Mobile Entity Badge */}
           <button
             onClick={() => setEntityMenuOpen(!entityMenuOpen)}
