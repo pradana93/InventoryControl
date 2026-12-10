@@ -33,6 +33,9 @@ import {
   ExternalLink,
   PlusCircle,
   MinusCircle,
+  Download,
+  Upload,
+  Loader2,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -149,6 +152,47 @@ export default function InventoryPage() {
     setSelectedSku(sku);
   };
 
+  // --- Export / Import Excel ---
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importLoading, setImportLoading] = useState(false);
+  const [importResult, setImportResult] = useState<{
+    imported: number;
+    adjusted: number;
+    errors: Array<{ row: number; sku: string; reason: string }>;
+  } | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  const handleExport = () => {
+    const url = `/api/inventory/export?ent=${entityFilter.value}`;
+    window.open(url, '_blank');
+  };
+
+  const handleImport = async () => {
+    if (!importFile) return;
+    setImportLoading(true);
+    setImportError(null);
+    setImportResult(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', importFile);
+      fd.append('entity', entityFilter.value);
+      const res = await fetch('/api/inventory/import', {
+        method: 'POST',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal mengimpor inventory');
+      setImportResult(data);
+      // Refresh inventory after successful import.
+      fetchData();
+    } catch (e) {
+      setImportError(e instanceof Error ? e.message : 'Gagal mengimpor inventory');
+    } finally {
+      setImportLoading(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="p-6 max-w-[1600px] mx-auto">
@@ -197,6 +241,25 @@ export default function InventoryPage() {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2 sm:shrink-0">
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            className="items-center justify-center gap-2"
+          >
+            <Download className="h-4 w-4" /> Export Excel
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setImportDialogOpen(true);
+              setImportFile(null);
+              setImportResult(null);
+              setImportError(null);
+            }}
+            className="items-center justify-center gap-2"
+          >
+            <Upload className="h-4 w-4" /> Import Excel
+          </Button>
           <Button onClick={handleRefresh} className="items-center justify-center gap-2">
             <RefreshCw className="h-4 w-4" /> Segarkan
           </Button>
@@ -554,6 +617,91 @@ export default function InventoryPage() {
               </DialogFooter>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Import Excel Dialog */}
+      <Dialog open={importDialogOpen} onOpenChange={setImportDialogOpen}>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Upload className="h-5 w-5" /> Import Excel Inventory
+            </DialogTitle>
+            <DialogDescription>
+              Unggah Excel stok fisik untuk rekonsiliasi. Format kolom:{' '}
+              <span className="font-mono">
+                Nama Barang | Rak | Tanggal Kadaluwarsa | Qty Fisik
+              </span>
+              . Sistem membuat penyesuaian ledger agar stok sistem sama
+              dengan qty fisik per lot.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="import-file">File Excel (.xlsx)</Label>
+              <Input
+                id="import-file"
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={(e) => setImportFile(e.target.files?.[0] ?? null)}
+                disabled={importLoading}
+              />
+              <p className="text-xs text-muted-foreground">
+                Baris pertama harus header persis:{' '}
+                <span className="font-mono">
+                  Nama Barang, Rak, Tanggal Kadaluwarsa, Qty Fisik
+                </span>
+              </p>
+            </div>
+
+            {importError && (
+              <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-lg">
+                {importError}
+              </div>
+            )}
+
+            {importResult && (
+              <div className="space-y-2">
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm rounded-lg">
+                  Import selesai: {importResult.imported} baris diproses,{' '}
+                  {importResult.adjusted} penyesuaian dibuat.
+                </div>
+                {importResult.errors.length > 0 && (
+                  <div className="max-h-40 overflow-y-auto space-y-1 text-sm text-destructive">
+                    {importResult.errors.map((err, idx) => (
+                      <p key={idx}>
+                        Baris {err.row} ({err.sku}): {err.reason}
+                      </p>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setImportDialogOpen(false)}
+              disabled={importLoading}
+            >
+              Tutup
+            </Button>
+            <Button
+              type="button"
+              onClick={handleImport}
+              disabled={!importFile || importLoading}
+            >
+              {importLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Upload className="mr-2 h-4 w-4" />
+              )}
+              {importLoading ? 'Mengimpor...' : 'Import'}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
