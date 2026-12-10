@@ -38,10 +38,15 @@ import {
   BookOpen,
   Box,
   PackageCheck,
+  Palette,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useState, useRef, useEffect } from 'react';
 import { useEntity } from '@/hooks/useEntity';
+import { useTheme } from '@/components/common/ThemeProvider';
+import { THEMES, type ThemeName } from '@/lib/themes';
 import { useSidebar } from '@/components/common/SidebarContext';
 import { ENTITY_OPTIONS, ENTITY_COLORS } from '@/lib/constants';
 
@@ -128,6 +133,7 @@ const navSections: NavSection[] = [
       { href: '/calculator-settings', icon: SlidersHorizontal, label: 'Pengaturan Kalkulator', roles: ['super-admin', 'manager'] },
       { href: '/warehouse-optimization', icon: Warehouse, label: 'Optimalisasi Gudang', roles: ['super-admin', 'manager'] },
       { href: '/audit', icon: ShieldCheck, label: 'Audit & Kepatuhan', roles: ['super-admin', 'manager'] },
+      { href: '/themes', icon: Palette, label: 'Galeri Tema', roles: ['super-admin', 'manager', 'operator'] },
       { href: '/users', icon: Users, label: 'Manajemen Pengguna', roles: ['super-admin'] },
     ],
   },
@@ -138,6 +144,7 @@ export function NavBar() {
   const { data: session } = useSession();
   const role = (session?.user as any)?.role as string | undefined;
   const { entity, setEntity, options } = useEntity();
+  const { theme, setTheme, mode, toggleMode } = useTheme();
   
   // Sidebar state
   const { collapsed, toggleCollapsed } = useSidebar();
@@ -449,6 +456,65 @@ export function NavBar() {
                 </div>
               );
             })
+          )}
+        </div>
+
+        {/* Theme Switcher */}
+        <div className="p-3 border-t border-border">
+          {collapsed ? (
+            <div className="flex flex-col items-center gap-2">
+              <button
+                onClick={toggleMode}
+                className="flex items-center justify-center h-9 w-9 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                title={mode === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
+              >
+                {mode === 'dark' ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+              </button>
+              <Link
+                href="/themes"
+                className="flex items-center justify-center h-9 w-9 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                title="Galeri Tema"
+              >
+                <Palette className="h-5 w-5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between px-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <Palette className="h-3.5 w-3.5" /> Tema Tampilan
+                </span>
+                <button
+                  onClick={toggleMode}
+                  className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  title={mode === 'dark' ? 'Mode Terang' : 'Mode Gelap'}
+                >
+                  {mode === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                </button>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5 px-1">
+                {THEMES.map((t) => (
+                  <button
+                    key={t.name}
+                    onClick={() => setTheme(t.name as ThemeName)}
+                    title={t.label}
+                    className={cn(
+                      'h-8 rounded-lg border transition-all flex items-center justify-center',
+                      theme === t.name
+                        ? 'ring-2 ring-primary ring-offset-1 ring-offset-card border-transparent'
+                        : 'border-border hover:scale-105'
+                    )}
+                    style={{ backgroundColor: t.swatches.primary }}
+                  >
+                    <span className="h-2 w-2 rounded-full bg-white/80" />
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground px-1 truncate">
+                {THEMES.find((t) => t.name === theme)?.label} ·{' '}
+                {mode === 'dark' ? 'Gelap' : 'Terang'}
+              </p>
+            </div>
           )}
         </div>
 
