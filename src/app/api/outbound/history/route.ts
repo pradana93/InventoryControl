@@ -20,12 +20,12 @@ export interface OutboundTransaction {
 }
 
 /**
- * GET /api/outbound/history?ent=BBB|BBT|ALL
+ * GET /api/outbound/history?ent=BBB|BBT|ALL&from=YYYY-MM-DD&to=YYYY-MM-DD
  *
  * Daftar outbound yang SUDAH SELESAI (hasil submit Picking List Generator
  * yang berhasil diselesaikan). Data diambil dari tabel picking_list +
  * picking_list_items melalui getPickingListRows(), dikelompokkan per
- * Picking List No.
+ * Picking List No, dan difilter berdasarkan rentang tanggal.
  */
 export async function GET(request: Request) {
   try {
@@ -35,11 +35,28 @@ export async function GET(request: Request) {
     const entity: EntityFilter = valid.includes(entParam as any)
       ? (entParam as EntityFilter)
       : 'ALL';
+    const from = searchParams.get('from') || '';
+    const to = searchParams.get('to') || '';
 
     const rows = await getPickingListRows();
 
-    const filtered =
+    let filtered =
       entity === 'ALL' ? rows : rows.filter((r) => r.entitas === entity);
+
+    // Filter by date range (based on picking list timestamp / roDate).
+    const fromMs = from ? new Date(from + 'T00:00:00').getTime() : NaN;
+    const toMs = to ? new Date(to + 'T23:59:59').getTime() : NaN;
+    if (!isNaN(fromMs) || !isNaN(toMs)) {
+      filtered = filtered.filter((r) => {
+        const tsStr = r.timestamp || r.roDate;
+        if (!tsStr) return false;
+        const t = new Date(tsStr).getTime();
+        if (isNaN(t)) return false;
+        if (!isNaN(fromMs) && t < fromMs) return false;
+        if (!isNaN(toMs) && t > toMs) return false;
+        return true;
+      });
+    }
 
     // Group by picking list number.
     const groups = new Map<string, OutboundTransaction>();

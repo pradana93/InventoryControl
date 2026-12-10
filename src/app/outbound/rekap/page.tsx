@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +25,7 @@ import {
   Info,
   ChevronDown,
   ChevronUp,
+  CalendarDays,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -67,6 +69,8 @@ export default function OutboundRekapPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [entityFilter, setEntityFilter] = useState('ALL');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [selectedTx, setSelectedTx] = useState<OutboundTransaction | null>(null);
 
@@ -74,7 +78,10 @@ export default function OutboundRekapPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/outbound/history?ent=${entityFilter}`);
+      const params = new URLSearchParams({ ent: entityFilter });
+      if (fromDate) params.set('from', fromDate);
+      if (toDate) params.set('to', toDate);
+      const res = await fetch(`/api/outbound/history?${params.toString()}`);
       if (!res.ok) throw new Error('Gagal memuat riwayat outbound');
       const json = await res.json();
       setData(json);
@@ -83,7 +90,7 @@ export default function OutboundRekapPage() {
     } finally {
       setLoading(false);
     }
-  }, [entityFilter]);
+  }, [entityFilter, fromDate, toDate]);
 
   useEffect(() => {
     fetchData();
@@ -180,10 +187,10 @@ export default function OutboundRekapPage() {
       {/* Filter */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Filter Entitas</CardTitle>
+          <CardTitle className="text-sm font-medium">Filter Entitas &amp; Tanggal</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-md">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="space-y-2">
               <Label htmlFor="entity-filter">Entitas</Label>
               <Select value={entityFilter} onValueChange={setEntityFilter}>
@@ -199,7 +206,46 @@ export default function OutboundRekapPage() {
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="out-from" className="flex items-center gap-1">
+                <CalendarDays className="h-3 w-3" /> Dari Tanggal
+              </Label>
+              <Input
+                id="out-from"
+                type="date"
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="out-to" className="flex items-center gap-1">
+                <CalendarDays className="h-3 w-3" /> Sampai Tanggal
+              </Label>
+              <Input
+                id="out-to"
+                type="date"
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2 flex items-end">
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => {
+                  setFromDate('');
+                  setToDate('');
+                }}
+              >
+                Reset Tanggal
+              </Button>
+            </div>
           </div>
+          {(fromDate || toDate) && (
+            <p className="text-xs text-muted-foreground mt-2">
+              Menampilkan outbound tanggal {fromDate || '...'} s/d {toDate || '...'}
+            </p>
+          )}
         </CardContent>
       </Card>
 

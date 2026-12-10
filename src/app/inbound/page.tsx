@@ -2,9 +2,15 @@
 
 import { Suspense } from 'react';
 import InboundForm from './InboundForm';
+import InboundHistory from './InboundHistory';
 
 function InboundPageContent() {
-  return <InboundForm />;
+  return (
+    <>
+      <InboundForm />
+      <InboundHistory />
+    </>
+  );
 }
 
 export default function InboundPage() {
