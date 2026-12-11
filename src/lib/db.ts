@@ -935,6 +935,89 @@ export async function getInventoryLots(): Promise<InventoryLot[]> {
   });
 }
 
+export interface StockLotRow {
+  skuName: string;
+  entitas: string;
+  rackId: string;
+  qty: number;
+  expiredDate: string;
+  daysToExpiry: number;
+}
+
+/**
+ * Point-in-time warehouse stock: lot-level quantities (SKU + Rack + Expiry)
+ * computed from ledger entries up to (and including) the end of `asOf`.
+ * Entries are included when they have no timestamp (opening balances) or
+ * when their timestamp is <= end-of-day of `asOf`.
+ */
+export async function getStockAsOf(
+  asOf: string,
+  entity?: EntityFilter
+): Promise<StockLotRow[]> {
+  const [ledger, allCatalog] = await Promise.all([getLedger(), getCatalog()]);
+  const catalog = filterActiveSkus(allCatalog);
+  const activeNames = new Set(catalog.map((c) => c.namaBarang.toLowerCase()));
+
+  const endMs = asOf ? new Date(asOf + 'T23:59:59').getTime() : NaN;
+  const refDate = asOf
+    ? new Date(asOf + 'T00:00:00')
+    : (() => {
+        const d = new Date();
+        d.setHours(0, 0, 0, 0);
+        return d;
+      })();
+
+  const daysTo = (exp: string): number => {
+    if (!exp) return 9999;
+    const d = new Date(exp + 'T00:00:00');
+    if (isNaN(d.getTime())) return 9999;
+    return Math.round((d.getTime() - refDate.getTime()) / 86400000);
+  };
+
+  const map = new Map<
+    string,
+    { skuName: string; entitas: string; rackId: string; qty: number; expiredDate: string }
+  >();
+
+  for (const e of ledger) {
+    if (!activeNames.has(e.skuName.toLowerCase())) continue;
+    if (entity && entity !== 'ALL' && e.entitas !== entity) continue;
+    if (!isNaN(endMs) && e.timestamp) {
+      const t = new Date(e.timestamp).getTime();
+      if (!isNaN(t) && t > endMs) continue;
+    }
+
+    const exp = e.expiredDate || '';
+    const key = `${e.skuName.toLowerCase()}|${e.rackId}|${exp}`;
+    let lot = map.get(key);
+    if (!lot) {
+      lot = { skuName: e.skuName, entitas: e.entitas, rackId: e.rackId, qty: 0, expiredDate: exp };
+      map.set(key, lot);
+    }
+    lot.qty += e.qtyIn;
+  }
+
+  return Array.from(map.values())
+    .filter((l) => l.qty > 0)
+    .map((l) => ({
+      skuName: l.skuName,
+      entitas: l.entitas,
+      rackId: l.rackId,
+      qty: l.qty,
+      expiredDate: l.expiredDate || '-',
+      daysToExpiry: daysTo(l.expiredDate),
+    }))
+    .sort((a, b) => {
+      const bySku = a.skuName.localeCompare(b.skuName);
+      if (bySku !== 0) return bySku;
+      if (a.expiredDate === '-') return 1;
+      if (b.expiredDate === '-') return -1;
+      const byExp = a.expiredDate.localeCompare(b.expiredDate);
+      if (byExp !== 0) return byExp;
+      return a.rackId.localeCompare(b.rackId);
+    });
+}
+
 // ============================================================================
 // DASHBOARD AGGREGATIONS
 // ============================================================================

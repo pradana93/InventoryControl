@@ -57,6 +57,13 @@ const ROLE_BADGE: Record<string, string> = {
   operator: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
 };
 
+/** Light entity text colors — legible on the navy sidebar. */
+const ENTITY_TEXT_LIGHT: Record<string, string> = {
+  BBB: 'text-amber-300',
+  BBT: 'text-sky-300',
+  ALL: 'text-violet-300',
+};
+
 // ============================================================================
 // NAVIGATION STRUCTURE: Grouped by operational context
 // ============================================================================
@@ -199,16 +206,16 @@ export function NavBar() {
   return (
     <>
       {/* Mobile Top Header */}
-      <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between bg-card border-b border-border px-4 h-16 shadow-sm">
+      <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between bg-sidebar text-sidebar-foreground border-b border-sidebar-border px-4 h-16 shadow-sm">
         <div className="flex items-center gap-3">
           <button
             onClick={() => setMobileOpen(true)}
-            className="p-2 rounded-lg hover:bg-muted text-foreground transition-colors"
+            className="p-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground transition-colors"
             aria-label="Buka Menu"
           >
             <Menu className="h-6 w-6" />
           </button>
-          <Link href="/" className="flex items-center gap-2 font-bold text-foreground">
+          <Link href="/" className="flex items-center gap-2 font-bold text-sidebar-foreground">
             <div className="p-1.5 bg-primary text-primary-foreground rounded-lg">
               <Package className="h-5 w-5" />
             </div>
@@ -223,7 +230,7 @@ export function NavBar() {
             className={cn(
               'flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border',
               ENTITY_COLORS[entity].bg,
-              ENTITY_COLORS[entity].text,
+              ENTITY_TEXT_LIGHT[entity],
               ENTITY_COLORS[entity].border
             )}
           >
@@ -244,17 +251,17 @@ export function NavBar() {
       {/* Sidebar (Desktop & Mobile Drawer) */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex flex-col bg-card border-r border-border transition-all duration-300 ease-in-out',
+          'fixed inset-y-0 left-0 z-50 flex flex-col bg-sidebar text-sidebar-foreground border-r border-sidebar-border transition-all duration-300 ease-in-out',
           collapsed ? 'w-20 lg:w-20' : 'w-72 lg:w-72',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         )}
       >
         {/* Sidebar Header */}
-        <div className="flex items-center justify-between px-4 h-16 border-b border-border">
+        <div className="flex items-center justify-between px-4 h-16 border-b border-sidebar-border">
           <Link
             href="/"
             className={cn(
-              'flex items-center gap-3 font-bold text-foreground overflow-hidden transition-all',
+              'flex items-center gap-3 font-bold text-sidebar-foreground overflow-hidden transition-all',
               collapsed && 'lg:justify-center lg:w-full'
             )}
           >
@@ -264,7 +271,7 @@ export function NavBar() {
             {!collapsed && (
               <div className="flex flex-col truncate">
                 <span className="text-base font-bold leading-none tracking-tight">Inventory</span>
-                <span className="text-[11px] text-muted-foreground mt-0.5">Vittoria Management</span>
+                <span className="text-[11px] text-sidebar-foreground/60 mt-0.5">Vittoria Management</span>
               </div>
             )}
           </Link>
@@ -272,7 +279,7 @@ export function NavBar() {
           {/* Collapse Toggle (Desktop only) */}
           <button
             onClick={toggleCollapsed}
-            className="hidden lg:flex items-center justify-center h-8 w-8 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            className="hidden lg:flex items-center justify-center h-8 w-8 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground/70 hover:text-sidebar-accent-foreground transition-colors"
             title={collapsed ? 'Perluas Sidebar' : 'Ciutkan Sidebar'}
           >
             {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
@@ -281,14 +288,14 @@ export function NavBar() {
           {/* Mobile Close */}
           <button
             onClick={() => setMobileOpen(false)}
-            className="lg:hidden p-2 rounded-lg hover:bg-muted text-muted-foreground"
+            className="lg:hidden p-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground/70"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Entity Selector Section */}
-        <div className="p-3 border-b border-border relative" ref={entityMenuRef}>
+        <div className="p-3 border-b border-sidebar-border relative" ref={entityMenuRef}>
           <button
             onClick={(e) => {
               e.stopPropagation();
@@ -302,19 +309,19 @@ export function NavBar() {
             )}
           >
             <div className="flex items-center gap-2.5 overflow-hidden">
-              <div className={cn('p-1.5 rounded-lg bg-background/60', ENTITY_COLORS[entity].text)}>
+              <div className={cn('p-1.5 rounded-lg bg-white/10', ENTITY_TEXT_LIGHT[entity])}>
                 <Globe className="h-4 w-4 flex-shrink-0" />
               </div>
               {!collapsed && (
                 <div className="flex flex-col text-left truncate">
-                  <span className={cn('text-xs font-bold leading-tight', ENTITY_COLORS[entity].text)}>
+                  <span className={cn('text-xs font-bold leading-tight', ENTITY_TEXT_LIGHT[entity])}>
                     {activeEntity.label}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">Entitas Aktif</span>
+                  <span className="text-[10px] text-sidebar-foreground/60">Entitas Aktif</span>
                 </div>
               )}
             </div>
-            {!collapsed && <ChevronDown className={cn('h-4 w-4 transition-transform text-muted-foreground', entityMenuOpen && 'rotate-180')} />}
+            {!collapsed && <ChevronDown className={cn('h-4 w-4 transition-transform text-sidebar-foreground/60', entityMenuOpen && 'rotate-180')} />}
           </button>
 
           {/* Entity Dropdown Menu */}
@@ -364,7 +371,7 @@ export function NavBar() {
                   key={section.key}
                   className={cn(
                     'space-y-1',
-                    sectionIndex > 0 && 'pt-2 mt-1 border-t border-border/60'
+                    sectionIndex > 0 && 'pt-2 mt-1 border-t border-sidebar-border'
                   )}
                 >
                   {section.items.map((item) => {
@@ -378,10 +385,10 @@ export function NavBar() {
                           'flex justify-center py-2.5 rounded-xl text-sm font-medium transition-all group relative',
                           isActive
                             ? 'bg-primary text-primary-foreground shadow-md'
-                            : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                            : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                         )}
                       >
-                        <item.icon className={cn('h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110', isActive ? 'text-primary-foreground' : 'text-muted-foreground group-hover:text-foreground')} />
+                        <item.icon className={cn('h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110', isActive ? 'text-primary-foreground' : 'text-sidebar-foreground/70 group-hover:text-sidebar-accent-foreground')} />
                         {/* Tooltip for collapsed mode */}
                         <div className="absolute left-full ml-3 px-3 py-1.5 bg-popover text-popover-foreground text-xs font-medium rounded-lg shadow-md border border-border whitespace-nowrap opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity z-50">
                           {section.collapsedLabel} › {item.label}
@@ -403,15 +410,15 @@ export function NavBar() {
                   <button
                     onClick={() => toggleSection(section.key)}
                     className={cn(
-                      'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors hover:bg-muted/50',
-                      'text-muted-foreground'
+                      'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors hover:bg-sidebar-accent/60',
+                      'text-sidebar-foreground/60'
                     )}
                     style={{ paddingLeft: '0.75rem' }}
                   >
                     <section.icon className={cn('h-4 w-4 flex-shrink-0')} />
                     <span className="flex-1 truncate">{section.label}</span>
-                    {!sectionOpen && <ChevronDown className="h-4 w-4 transition-transform rotate-90 text-muted-foreground" />}
-                    {sectionOpen && <ChevronDown className="h-4 w-4 transition-transform rotate-180 text-muted-foreground" />}
+                    {!sectionOpen && <ChevronDown className="h-4 w-4 transition-transform rotate-90 text-sidebar-foreground/60" />}
+                    {sectionOpen && <ChevronDown className="h-4 w-4 transition-transform rotate-180 text-sidebar-foreground/60" />}
                     {active && <span className="h-1.5 w-1.5 rounded-full bg-primary" />}
                   </button>
 
@@ -432,13 +439,13 @@ export function NavBar() {
                             'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all group relative',
                             isActive
                               ? 'bg-primary text-primary-foreground shadow-md font-semibold'
-                              : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                              : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
                           )}
                         >
-                          <item.icon className={cn('h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110', isActive ? 'text-primary-foreground' : 'text-muted-foreground group-hover:text-foreground')} />
+                          <item.icon className={cn('h-5 w-5 flex-shrink-0 transition-transform group-hover:scale-110', isActive ? 'text-primary-foreground' : 'text-sidebar-foreground/70 group-hover:text-sidebar-accent-foreground')} />
                           <span className="truncate flex-1">{item.label}</span>
                           {item.badge && (
-                            <span className="ml-auto px-1.5 py-0.5 text-[9px] font-bold rounded bg-primary/20 text-primary border border-primary/30">
+                            <span className="ml-auto px-1.5 py-0.5 text-[9px] font-bold rounded bg-primary/25 text-blue-100 border border-primary/40">
                               {item.badge}
                             </span>
                           )}
@@ -454,23 +461,23 @@ export function NavBar() {
 
         {/* User Profile & Footer */}
         {session?.user && (
-          <div className="p-3 border-t border-border relative" ref={userMenuRef}>
+          <div className="p-3 border-t border-sidebar-border relative" ref={userMenuRef}>
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 setUserMenuOpen(!userMenuOpen);
               }}
               className={cn(
-                'w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted transition-colors text-left group',
+                'w-full flex items-center gap-3 p-2 rounded-xl hover:bg-sidebar-accent transition-colors text-left group',
                 collapsed && 'justify-center'
               )}
             >
-              <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold flex-shrink-0 border border-primary/20">
+              <div className="h-9 w-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold flex-shrink-0 shadow-sm">
                 {session.user.email?.[0]?.toUpperCase() || 'U'}
               </div>
               {!collapsed && (
                 <div className="flex flex-col truncate flex-1">
-                  <span className="text-xs font-semibold text-foreground truncate">{session.user.email}</span>
+                  <span className="text-xs font-semibold text-sidebar-foreground truncate">{session.user.email}</span>
                   <span className={cn('inline-block text-[10px] font-medium px-2 py-0.5 rounded-full border mt-0.5 w-fit', ROLE_BADGE[role || 'operator'])}>
                     {ROLE_LABELS[role || 'operator']}
                   </span>
