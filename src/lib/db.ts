@@ -486,6 +486,8 @@ export interface WarehouseRack {
   jenisLokasi: string;
   entitas: string;
   status: string;
+  /** Max total qty allowed in this rack. Null = unlimited. */
+  maxQty: number | null;
 }
 
 export async function getWarehouse(): Promise<WarehouseRack[]> {
@@ -495,12 +497,36 @@ export async function getWarehouse(): Promise<WarehouseRack[]> {
     jenisLokasi: _str(r.jenis_lokasi) || 'RACKING',
     entitas: _entity(r.entitas),
     status: _str(r.status) || 'Active',
+    maxQty:
+      r.max_qty === null || r.max_qty === undefined ? null : _num(r.max_qty),
   }));
 }
 
 export async function getActiveRacks(): Promise<WarehouseRack[]> {
   const warehouse = await getWarehouse();
   return warehouse.filter((r) => r.status === 'Active');
+}
+
+/** Total current qty per rack (all SKUs) computed from the ledger. */
+export async function getRackStockTotals(): Promise<Map<string, number>> {
+  const ledger = await getLedger();
+  const totals = new Map<string, number>();
+  for (const e of ledger) {
+    totals.set(e.rackId, (totals.get(e.rackId) || 0) + e.qtyIn);
+  }
+  return totals;
+}
+
+/** Set (or clear, with null) the qty limit for a rack. Null = unlimited. */
+export async function setRackMaxQty(
+  rackId: string,
+  maxQty: number | null
+): Promise<void> {
+  const { error } = await supabaseAdmin
+    .from('physical_warehouse')
+    .update({ max_qty: maxQty })
+    .eq('rack_id', rackId);
+  if (error) throw new Error(`[physical_warehouse] ${error.message}`);
 }
 
 export interface RackDetail {

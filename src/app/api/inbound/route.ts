@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { submitInbound, getWarehouse, WarehouseRack, EntityFilter } from '@/lib/google-sheets'; // Import getWarehouse and EntityFilter
+import { submitInbound, getWarehouse, getLedger, WarehouseRack, EntityFilter } from '@/lib/google-sheets'; // Import getWarehouse and EntityFilter
 
 export async function POST(request: Request) {
   try {
@@ -84,6 +84,32 @@ export async function POST(request: Request) {
             { error: `Rack ${r.rack} milik entitas ${rackEntity}, tidak sesuai dengan entitas inbound ${entitas}` },
             { status: 400 }
           );
+        }
+      }
+    }
+
+    // Validate rack capacity limits (only racks with a configured limit;
+    // maxQty null = unlimited).
+    const ledger = await getLedger();
+    const rackTotals = new Map<string, number>();
+    for (const e of ledger) {
+      const k = e.rackId.toLowerCase();
+      rackTotals.set(k, (rackTotals.get(k) || 0) + e.qtyIn);
+    }
+    const rackInfo = new Map(warehouse.map((w) => [w.rackId.toLowerCase(), w]));
+    for (const r of racks) {
+      if (r.rack && r.qty && r.qty > 0) {
+        const info = rackInfo.get(r.rack.toLowerCase());
+        if (info && info.maxQty !== null && info.maxQty !== undefined) {
+          const current = rackTotals.get(r.rack.toLowerCase()) || 0;
+          if (current + r.qty > info.maxQty) {
+            return NextResponse.json(
+              {
+                error: `Rak ${r.rack} melebihi batas qty (saat ini ${current}, batas ${info.maxQty}, inbound ${r.qty}). Naikkan batas di Pengaturan Rak.`,
+              },
+              { status: 400 }
+            );
+          }
         }
       }
     }

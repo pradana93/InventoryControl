@@ -109,6 +109,22 @@ export async function POST(request: Request) {
       );
     }
 
+    // Destination rack capacity — enforced only when a limit is configured
+    // (maxQty null = unlimited).
+    if (dst.maxQty !== null && dst.maxQty !== undefined) {
+      const currentDst = ledger
+        .filter((e) => e.rackId === toRack)
+        .reduce((sum, e) => sum + e.qtyIn, 0);
+      if (currentDst + transferQty > dst.maxQty) {
+        return NextResponse.json(
+          {
+            error: `Rak tujuan ${toRack} melebihi batas qty (saat ini ${currentDst}, batas ${dst.maxQty}, transfer ${transferQty}). Naikkan batas di Pengaturan Rak.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const entitas = src.entitas === 'BBT' ? 'BBT' : 'BBB';
 
     await appendLedgerEntry({
