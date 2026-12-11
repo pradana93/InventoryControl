@@ -35,6 +35,7 @@ import {
   Gavel,
   SlidersHorizontal,
   Settings2,
+  PackageSearch,
   Target,
   BookOpen,
   Box,
@@ -135,6 +136,7 @@ const navSections: NavSection[] = [
     items: [
       { href: '/calculator-settings', icon: SlidersHorizontal, label: 'Pengaturan Kalkulator', roles: ['super-admin', 'manager'] },
       { href: '/rack-settings', icon: Settings2, label: 'Pengaturan Rak', roles: ['super-admin', 'manager'] },
+      { href: '/product-detail', icon: PackageSearch, label: 'Detail Informasi Produk', roles: ['super-admin', 'manager', 'operator'] },
       { href: '/warehouse-optimization', icon: Warehouse, label: 'Optimalisasi Gudang', roles: ['super-admin', 'manager'] },
       { href: '/audit', icon: ShieldCheck, label: 'Audit & Kepatuhan', roles: ['super-admin', 'manager'] },
       { href: '/users', icon: Users, label: 'Manajemen Pengguna', roles: ['super-admin'] },

@@ -134,6 +134,21 @@ export interface CatalogEntry {
   leadTimeDays: number;
   safetyStockDays: number;
   activeFlag?: boolean;
+  // Product detail attributes (null/undefined = not set)
+  gramasiGram?: number | null;
+  panjangCm?: number | null;
+  lebarCm?: number | null;
+  tinggiCm?: number | null;
+  volumeMl?: number | null;
+  merek?: string;
+  deskripsi?: string;
+}
+
+/** Parse a nullable numeric DB value (null/undefined/'' → null). */
+function _numOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return isNaN(n) ? null : n;
 }
 
 export async function getCatalog(options?: { entity?: EntityFilter }): Promise<CatalogEntry[]> {
@@ -152,6 +167,13 @@ export async function getCatalog(options?: { entity?: EntityFilter }): Promise<C
       leadTimeDays: _numOr(r.lead_time_days, 3),
       safetyStockDays: _numOr(r.safety_stock_days, 3),
       activeFlag: r.activeFlag ?? r.activeflag ?? true,
+      gramasiGram: _numOrNull(r.gramasi_gram),
+      panjangCm: _numOrNull(r.dimensi_panjang_cm),
+      lebarCm: _numOrNull(r.dimensi_lebar_cm),
+      tinggiCm: _numOrNull(r.dimensi_tinggi_cm),
+      volumeMl: _numOrNull(r.volume_ml),
+      merek: _str(r.merek),
+      deskripsi: _str(r.deskripsi),
     }));
 }
 
@@ -183,6 +205,13 @@ export async function getSKUById(skuId: string): Promise<CatalogEntry | null> {
     leadTimeDays: _numOr(data.lead_time_days, 3),
     safetyStockDays: _numOr(data.safety_stock_days, 3),
     activeFlag: data.activeFlag ?? data.activeflag ?? true,
+    gramasiGram: _numOrNull(data.gramasi_gram),
+    panjangCm: _numOrNull(data.dimensi_panjang_cm),
+    lebarCm: _numOrNull(data.dimensi_lebar_cm),
+    tinggiCm: _numOrNull(data.dimensi_tinggi_cm),
+    volumeMl: _numOrNull(data.volume_ml),
+    merek: _str(data.merek),
+    deskripsi: _str(data.deskripsi),
   };
 }
 
@@ -206,6 +235,13 @@ export async function getSKUByName(namaBarang: string): Promise<CatalogEntry | n
     leadTimeDays: _numOr(data.lead_time_days, 3),
     safetyStockDays: _numOr(data.safety_stock_days, 3),
     activeFlag: data.activeFlag ?? data.activeflag ?? true,
+    gramasiGram: _numOrNull(data.gramasi_gram),
+    panjangCm: _numOrNull(data.dimensi_panjang_cm),
+    lebarCm: _numOrNull(data.dimensi_lebar_cm),
+    tinggiCm: _numOrNull(data.dimensi_tinggi_cm),
+    volumeMl: _numOrNull(data.volume_ml),
+    merek: _str(data.merek),
+    deskripsi: _str(data.deskripsi),
   };
 }
 
@@ -225,6 +261,13 @@ export interface CatalogInput {
   safetyStockDays?: number;
   status?: string;
   activeFlag?: boolean;
+  gramasiGram?: number | null;
+  panjangCm?: number | null;
+  lebarCm?: number | null;
+  tinggiCm?: number | null;
+  volumeMl?: number | null;
+  merek?: string;
+  deskripsi?: string;
 }
 
 /** Map a CatalogEntry/input into the snake_case DB row shape. */
@@ -241,6 +284,13 @@ function toCatalogRow(entry: Partial<CatalogInput>): Record<string, unknown> {
   if (entry.safetyStockDays !== undefined) row.safety_stock_days = entry.safetyStockDays;
   if (entry.status !== undefined) row.status = entry.status;
   if (entry.activeFlag !== undefined) row.activeflag = entry.activeFlag;
+  if (entry.gramasiGram !== undefined) row.gramasi_gram = entry.gramasiGram;
+  if (entry.panjangCm !== undefined) row.dimensi_panjang_cm = entry.panjangCm;
+  if (entry.lebarCm !== undefined) row.dimensi_lebar_cm = entry.lebarCm;
+  if (entry.tinggiCm !== undefined) row.dimensi_tinggi_cm = entry.tinggiCm;
+  if (entry.volumeMl !== undefined) row.volume_ml = entry.volumeMl;
+  if (entry.merek !== undefined) row.merek = entry.merek;
+  if (entry.deskripsi !== undefined) row.deskripsi = entry.deskripsi;
   return row;
 }
 
@@ -260,6 +310,13 @@ export async function createCatalogEntry(entry: CatalogInput): Promise<CatalogEn
     safety_stock_days: entry.safetyStockDays ?? 3,
     status: entry.status || 'Active',
     activeFlag: entry.activeFlag ?? true,
+    gramasi_gram: entry.gramasiGram ?? null,
+    dimensi_panjang_cm: entry.panjangCm ?? null,
+    dimensi_lebar_cm: entry.lebarCm ?? null,
+    dimensi_tinggi_cm: entry.tinggiCm ?? null,
+    volume_ml: entry.volumeMl ?? null,
+    merek: entry.merek || '',
+    deskripsi: entry.deskripsi || '',
   };
   const { error } = await supabaseAdmin.from('catalog').insert(row);
   if (error) throw new Error(`[catalog] ${error.message}`);
@@ -334,6 +391,13 @@ export async function bulkUpsertCatalog(
     safety_stock_days: entry.safetyStockDays ?? 3,
     status: entry.status || 'Active',
     activeflag: entry.activeFlag ?? true,
+    gramasi_gram: entry.gramasiGram ?? null,
+    dimensi_panjang_cm: entry.panjangCm ?? null,
+    dimensi_lebar_cm: entry.lebarCm ?? null,
+    dimensi_tinggi_cm: entry.tinggiCm ?? null,
+    volume_ml: entry.volumeMl ?? null,
+    merek: entry.merek || '',
+    deskripsi: entry.deskripsi || '',
   }));
 
   const { error } = await supabaseAdmin

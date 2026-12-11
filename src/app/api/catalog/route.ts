@@ -116,6 +116,30 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: `SKU "${skuId}" tidak ditemukan` }, { status: 404 });
     }
 
+    // Product detail numeric fields: undefined = untouched,
+    // null/'' = clear, otherwise must be a finite number >= 0.
+    const numOrNull = (v: unknown): number | null | undefined => {
+      if (v === undefined) return undefined;
+      if (v === null || String(v).trim() === '') return null;
+      const n = Number(v);
+      return Number.isFinite(n) && n >= 0 ? n : NaN;
+    };
+    const gramasiGram = numOrNull(body.gramasiGram);
+    const panjangCm = numOrNull(body.panjangCm);
+    const lebarCm = numOrNull(body.lebarCm);
+    const tinggiCm = numOrNull(body.tinggiCm);
+    const volumeMl = numOrNull(body.volumeMl);
+    if (
+      [gramasiGram, panjangCm, lebarCm, tinggiCm, volumeMl].some(
+        (v) => typeof v === 'number' && isNaN(v)
+      )
+    ) {
+      return NextResponse.json(
+        { error: 'Gramasi, dimensi, dan volume harus berupa angka ≥ 0' },
+        { status: 400 }
+      );
+    }
+
     const updated = await updateCatalogEntry(skuId, {
       namaBarang: body.namaBarang,
       satuan: body.satuan,
@@ -126,6 +150,13 @@ export async function PUT(request: Request) {
       safetyStockDays: body.safetyStockDays !== undefined ? Number(body.safetyStockDays) || 0 : undefined,
       status: body.status,
       activeFlag: body.activeFlag,
+      gramasiGram: gramasiGram as number | null | undefined,
+      panjangCm: panjangCm as number | null | undefined,
+      lebarCm: lebarCm as number | null | undefined,
+      tinggiCm: tinggiCm as number | null | undefined,
+      volumeMl: volumeMl as number | null | undefined,
+      merek: body.merek !== undefined ? String(body.merek) : undefined,
+      deskripsi: body.deskripsi !== undefined ? String(body.deskripsi) : undefined,
     });
 
     await logAuditAction({
