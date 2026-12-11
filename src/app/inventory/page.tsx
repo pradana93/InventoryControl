@@ -27,6 +27,7 @@ import {
   Loader2,
   Boxes,
   ArrowRightLeft,
+  Check,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -127,15 +128,25 @@ export default function InventoryPage() {
   const [transferLot, setTransferLot] = useState<StockLot | null>(null);
   const [destRacks, setDestRacks] = useState<string[]>([]);
   const [toRackId, setToRackId] = useState('');
+  const [rackSearch, setRackSearch] = useState('');
+  const [rackListOpen, setRackListOpen] = useState(false);
   const [transferQty, setTransferQty] = useState('');
   const [transferLoading, setTransferLoading] = useState(false);
   const [transferRacksLoading, setTransferRacksLoading] = useState(false);
   const [transferError, setTransferError] = useState<string | null>(null);
   const [transferSuccess, setTransferSuccess] = useState<string | null>(null);
 
+  const filteredRacks = useMemo(() => {
+    const q = rackSearch.trim().toLowerCase();
+    if (!q) return destRacks;
+    return destRacks.filter((r) => r.toLowerCase().includes(q));
+  }, [destRacks, rackSearch]);
+
   const openTransfer = async (lot: StockLot) => {
     setTransferLot(lot);
     setToRackId('');
+    setRackSearch('');
+    setRackListOpen(false);
     setTransferQty('');
     setTransferError(null);
     setTransferSuccess(null);
@@ -527,31 +538,63 @@ export default function InventoryPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="transfer-to-rack">Rak Tujuan <span className="text-destructive">*</span></Label>
-                <Select
-                  value={toRackId}
-                  onValueChange={setToRackId}
-                  disabled={transferRacksLoading || transferLoading}
-                >
-                  <SelectTrigger id="transfer-to-rack">
-                    <SelectValue
-                      placeholder={
-                        transferRacksLoading ? 'Memuat rak...' : 'Pilih rak tujuan'
-                      }
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {destRacks.map((rack) => (
-                      <SelectItem key={rack} value={rack}>
-                        {rack}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {destRacks.length === 0 && !transferRacksLoading && (
-                  <p className="text-xs text-muted-foreground">
-                    Tidak ada rak tujuan lain pada entitas ini.
-                  </p>
-                )}
+                <div className="relative">
+                  <Input
+                    id="transfer-to-rack"
+                    placeholder={
+                      transferRacksLoading ? 'Memuat rak...' : 'Ketik untuk mencari rak tujuan'
+                    }
+                    value={rackSearch}
+                    onChange={(e) => {
+                      setRackSearch(e.target.value);
+                      setToRackId('');
+                      setRackListOpen(true);
+                    }}
+                    onFocus={() => setRackListOpen(true)}
+                    onBlur={() => window.setTimeout(() => setRackListOpen(false), 150)}
+                    disabled={transferRacksLoading || transferLoading}
+                    autoComplete="off"
+                  />
+                  {rackListOpen && !transferLoading && (
+                    <div className="absolute z-50 mt-1 w-full max-h-56 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md">
+                      {filteredRacks.length === 0 ? (
+                        <p className="px-3 py-2 text-sm text-muted-foreground">
+                          Tidak ada rak yang cocok
+                        </p>
+                      ) : (
+                        filteredRacks.slice(0, 200).map((rack) => (
+                          <button
+                            key={rack}
+                            type="button"
+                            className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-accent ${
+                              rack === toRackId ? 'bg-accent font-semibold' : ''
+                            }`}
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              setToRackId(rack);
+                              setRackSearch(rack);
+                              setRackListOpen(false);
+                            }}
+                          >
+                            <span className="font-mono">{rack}</span>
+                            {rack === toRackId && <Check className="h-4 w-4" />}
+                          </button>
+                        ))
+                      )}
+                      {filteredRacks.length > 200 && (
+                        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+                          Menampilkan 200 dari {filteredRacks.length} rak — ketik untuk
+                          mempersempit
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {transferRacksLoading
+                    ? 'Memuat daftar rak...'
+                    : `${destRacks.length} rak tersedia pada entitas ini — ketik untuk mencari, daftar dapat di-scroll.`}
+                </p>
               </div>
 
               <div className="space-y-2">
