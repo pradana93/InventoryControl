@@ -128,20 +128,26 @@ export async function POST(request: Request) {
       entitas,
     });
 
-    await logAuditAction({
-      userId: session?.user?.email || 'unknown',
-      action: 'CREATE',
-      entity: 'ledger',
-      recordId: 'transfer-stock',
-      newValues: {
-        skuName: sku,
-        fromRackId: fromRack,
-        toRackId: toRack,
-        qty: transferQty,
-        expiredDate: exp || '-',
-        entitas,
-      },
-    });
+    try {
+      await logAuditAction({
+        userId: session?.user?.email || 'unknown',
+        action: 'INSERT',
+        entity: 'ledger',
+        recordId: 'transfer-stock',
+        newValues: {
+          skuName: sku,
+          fromRackId: fromRack,
+          toRackId: toRack,
+          qty: transferQty,
+          expiredDate: exp || '-',
+          entitas,
+        },
+      });
+    } catch (auditErr) {
+      // Audit failure must not fail a transfer whose ledger entries are
+      // already committed — log and continue.
+      console.error('Transfer audit log failed (non-fatal):', auditErr);
+    }
 
     return NextResponse.json({
       success: true,
