@@ -954,9 +954,8 @@ export async function getStockAsOf(
   asOf: string,
   entity?: EntityFilter
 ): Promise<StockLotRow[]> {
-  const [ledger, allCatalog] = await Promise.all([getLedger(), getCatalog()]);
-  const catalog = filterActiveSkus(allCatalog);
-  const activeNames = new Set(catalog.map((c) => c.namaBarang.toLowerCase()));
+  const [ledger, warehouse] = await Promise.all([getLedger(), getWarehouse()]);
+  const rackEntitas = new Map(warehouse.map((w) => [w.rackId, w.entitas]));
 
   const endMs = asOf ? new Date(asOf + 'T23:59:59').getTime() : NaN;
   const refDate = asOf
@@ -980,18 +979,22 @@ export async function getStockAsOf(
   >();
 
   for (const e of ledger) {
-    if (!activeNames.has(e.skuName.toLowerCase())) continue;
-    if (entity && entity !== 'ALL' && e.entitas !== entity) continue;
+    if (e.qtyIn === 0) continue;
     if (!isNaN(endMs) && e.timestamp) {
       const t = new Date(e.timestamp).getTime();
       if (!isNaN(t) && t > endMs) continue;
     }
 
+    // Entity: prefer the rack's entity (physical_warehouse — authoritative,
+    // same source the dashboard uses), falling back to the ledger entry.
+    const entitas = rackEntitas.get(e.rackId) ?? e.entitas;
+    if (entity && entity !== 'ALL' && entitas !== entity) continue;
+
     const exp = e.expiredDate || '';
-    const key = `${e.skuName.toLowerCase()}|${e.rackId}|${exp}`;
+    const key = `${e.skuName.trim().toLowerCase()}|${e.rackId}|${exp}`;
     let lot = map.get(key);
     if (!lot) {
-      lot = { skuName: e.skuName, entitas: e.entitas, rackId: e.rackId, qty: 0, expiredDate: exp };
+      lot = { skuName: e.skuName, entitas, rackId: e.rackId, qty: 0, expiredDate: exp };
       map.set(key, lot);
     }
     lot.qty += e.qtyIn;
