@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useEntity } from '@/hooks/useEntity';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -13,7 +14,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -26,6 +26,7 @@ import {
   ChevronDown,
   ChevronUp,
   CalendarDays,
+  Globe,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -58,17 +59,12 @@ interface OutboundResponse {
   };
 }
 
-const ENTITY_OPTIONS = [
-  { value: 'ALL', label: 'Semua Entitas' },
-  { value: 'BBB', label: 'BBB' },
-  { value: 'BBT', label: 'BBT' },
-] as const;
-
-export default function OutboundRekapPage() {
+function OutboundRekapContent() {
   const [data, setData] = useState<OutboundResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [entityFilter, setEntityFilter] = useState('ALL');
+  // Entity follows the global sidebar selector (no per-page chooser).
+  const { entity: entityFilter } = useEntity();
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -187,24 +183,19 @@ export default function OutboundRekapPage() {
       {/* Filter */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Filter Entitas &amp; Tanggal</CardTitle>
+          <CardTitle className="text-sm font-medium">Filter Transaksi</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="entity-filter">Entitas</Label>
-              <Select value={entityFilter} onValueChange={setEntityFilter}>
-                <SelectTrigger id="entity-filter">
-                  <SelectValue placeholder="Pilih entitas" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ENTITY_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Entitas Aktif</Label>
+              <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-muted/40 px-3 text-sm">
+                <Globe className="h-4 w-4 text-muted-foreground" />
+                <span className="font-medium">
+                  {entityFilter === 'ALL' ? 'Semua Entitas' : entityFilter}
+                </span>
+                <span className="text-xs text-muted-foreground">(dari sidebar)</span>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="out-from" className="flex items-center gap-1">
@@ -420,5 +411,21 @@ export default function OutboundRekapPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function OutboundRekapPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 max-w-[1600px] mx-auto">
+          <div className="flex justify-center items-center h-64">
+            <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        </div>
+      }
+    >
+      <OutboundRekapContent />
+    </Suspense>
   );
 }

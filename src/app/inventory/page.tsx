@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { useEntity } from '@/hooks/useEntity';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -13,7 +14,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   Package,
@@ -28,15 +28,10 @@ import {
   Boxes,
   ArrowRightLeft,
   Check,
+  Globe,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
-
-const ENTITY_OPTIONS = [
-  { value: 'ALL', label: 'Semua Entitas' },
-  { value: 'BBB', label: 'BBB' },
-  { value: 'BBT', label: 'BBT' },
-] as const;
 
 interface StockLot {
   skuName: string;
@@ -69,11 +64,12 @@ function formatDateLong(isoDate: string): string {
   return format(d, 'dd MMM yyyy', { locale: id });
 }
 
-export default function InventoryPage() {
+function InventoryContent() {
   const [data, setData] = useState<StockResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [entityFilter, setEntityFilter] = useState('ALL');
+  // Entity follows the global sidebar selector (no per-page chooser).
+  const { entity: entityFilter } = useEntity();
   const [asOfDate, setAsOfDate] = useState(todayStr());
   const [search, setSearch] = useState('');
 
@@ -284,19 +280,14 @@ export default function InventoryPage() {
         <CardContent className="pt-5">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="inv-entity">Entitas</Label>
-              <Select value={entityFilter} onValueChange={setEntityFilter}>
-                <SelectTrigger id="inv-entity">
-                  <SelectValue placeholder="Pilih entitas" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ENTITY_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Label>Entitas Aktif</Label>
+              <div className="flex h-9 items-center gap-2 rounded-md border border-input bg-muted/40 px-3 text-sm">
+                <Globe className="h-4 w-4 text-muted-foreground" />
+                <span className="font-medium">
+                  {entityFilter === 'ALL' ? 'Semua Entitas' : entityFilter}
+                </span>
+                <span className="text-xs text-muted-foreground">(dari sidebar)</span>
+              </div>
             </div>
             <div className="space-y-2">
               <Label htmlFor="inv-date" className="flex items-center gap-1">
@@ -651,5 +642,21 @@ export default function InventoryPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+export default function InventoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 max-w-[1600px] mx-auto">
+          <div className="flex justify-center items-center h-64">
+            <RefreshCw className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        </div>
+      }
+    >
+      <InventoryContent />
+    </Suspense>
   );
 }

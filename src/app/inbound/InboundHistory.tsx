@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useEntity } from '@/hooks/useEntity';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -13,7 +14,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import {
   History,
@@ -38,19 +38,14 @@ interface InboundTransaction {
   remarks: string;
 }
 
-const ENTITY_OPTIONS = [
-  { value: 'ALL', label: 'Semua Entitas' },
-  { value: 'BBB', label: 'BBB' },
-  { value: 'BBT', label: 'BBT' },
-] as const;
-
 export default function InboundHistory() {
   const [transactions, setTransactions] = useState<InboundTransaction[]>([]);
   const [totalQty, setTotalQty] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [entityFilter, setEntityFilter] = useState('ALL');
+  // Entity follows the global sidebar selector.
+  const { entity: entityFilter } = useEntity();
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [search, setSearch] = useState('');
@@ -108,21 +103,6 @@ export default function InboundHistory() {
         {/* Filters: Entitas + Rentang Tanggal + Pencarian */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div className="space-y-2">
-            <Label htmlFor="inb-entity">Entitas</Label>
-            <Select value={entityFilter} onValueChange={setEntityFilter}>
-              <SelectTrigger id="inb-entity">
-                <SelectValue placeholder="Pilih entitas" />
-              </SelectTrigger>
-              <SelectContent>
-                {ENTITY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-2">
             <Label htmlFor="inb-from" className="flex items-center gap-1">
               <CalendarDays className="h-3 w-3" /> Dari Tanggal
             </Label>
@@ -144,7 +124,7 @@ export default function InboundHistory() {
               onChange={(e) => setToDate(e.target.value)}
             />
           </div>
-          <div className="space-y-2 md:col-span-2">
+          <div className="space-y-2 md:col-span-3">
             <Label htmlFor="inb-search">Cari SKU / Rak / No SJ</Label>
             <div className="relative">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -161,7 +141,7 @@ export default function InboundHistory() {
 
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>
-            Menampilkan{' '}
+            Entitas {entityFilter === 'ALL' ? 'Semua' : entityFilter} · Menampilkan{' '}
             <span className="font-semibold text-foreground">{displayed.length}</span>{' '}
             transaksi — total masuk{' '}
             <span className="font-semibold text-emerald-600">+{totalQty}</span> unit
