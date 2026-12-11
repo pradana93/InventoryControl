@@ -37,6 +37,7 @@ import {
   Key,
   RefreshCw,
   AlertCircle,
+  AlertTriangle,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -83,6 +84,12 @@ export default function UsersPage() {
   const [resetPassword, setResetPassword] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
+
+  // Reset operational data (danger zone) state
+  const [resetDataOpen, setResetDataOpen] = useState(false);
+  const [resetConfirmText, setResetConfirmText] = useState('');
+  const [resetDataLoading, setResetDataLoading] = useState(false);
+  const [resetDataError, setResetDataError] = useState<string | null>(null);
 
   // Edit role state
   const [editEmail, setEditEmail] = useState('');
@@ -260,6 +267,37 @@ export default function UsersPage() {
       addToast('error', error instanceof Error ? error.message : 'Gagal mereset password');
     } finally {
       setResetLoading(false);
+    }
+  };
+
+  // Handle reset all operational data (danger zone)
+  const handleResetAllData = async () => {
+    setResetDataLoading(true);
+    setResetDataError(null);
+    try {
+      const res = await fetch('/api/admin/reset-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ confirm: resetConfirmText }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Gagal me-reset data operasional');
+      addToast(
+        'success',
+        `Data operasional dihapus (Ledger ${data.deleted.ledger} baris, Picking List ${data.deleted.pickingList}, Opname ${data.deleted.stockOpname}). Mulai dari awal.`
+      );
+      setResetDataOpen(false);
+      setResetConfirmText('');
+    } catch (error) {
+      setResetDataError(
+        error instanceof Error ? error.message : 'Gagal me-reset data operasional'
+      );
+      addToast(
+        'error',
+        error instanceof Error ? error.message : 'Gagal me-reset data operasional'
+      );
+    } finally {
+      setResetDataLoading(false);
     }
   };
 
@@ -661,6 +699,93 @@ export default function UsersPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Danger Zone: Reset Operational Data */}
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-destructive">
+            <AlertTriangle className="h-5 w-5" /> Zona Berbahaya — Reset Data Operasional
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Hapus <span className="font-medium text-foreground">semua Ledger (Inbound &amp; Outbound)</span>,{' '}
+            <span className="font-medium text-foreground">Picking List</span> beserta itemnya, dan{' '}
+            <span className="font-medium text-foreground">Stock Opname</span> — sehingga Inventory
+            kembali nol dan operasional dapat dimulai dari awal. Data master{' '}
+            <span className="font-medium text-foreground">tetap dipertahankan</span>: Katalog SKU,
+            Rak &amp; batas qty-nya, serta akun Pengguna. Tindakan ini{' '}
+            <span className="font-semibold text-destructive">tidak dapat dibatalkan</span>.
+          </p>
+          <Button
+            variant="destructive"
+            onClick={() => {
+              setResetDataOpen(true);
+              setResetConfirmText('');
+              setResetDataError(null);
+            }}
+          >
+            <Trash2 className="mr-2 h-4 w-4" /> Reset Semua Data Operasional
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Reset confirmation dialog */}
+      <Dialog open={resetDataOpen} onOpenChange={setResetDataOpen}>
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Reset Semua Data?
+            </DialogTitle>
+            <DialogDescription>
+              Semua transaksi Inbound, Outbound (Picking List), dan Stock Opname
+              akan dihapus permanen. Untuk melanjutkan, ketik frasa konfirmasi{' '}
+              <span className="font-mono font-bold">RESET_SEMUA</span> di bawah ini.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="reset-confirm-text">Frasa Konfirmasi</Label>
+              <Input
+                id="reset-confirm-text"
+                value={resetConfirmText}
+                onChange={(e) => setResetConfirmText(e.target.value)}
+                placeholder="RESET_SEMUA"
+                disabled={resetDataLoading}
+                autoComplete="off"
+              />
+            </div>
+            {resetDataError && (
+              <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-lg">
+                {resetDataError}
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setResetDataOpen(false)}
+              disabled={resetDataLoading}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleResetAllData}
+              disabled={resetConfirmText !== 'RESET_SEMUA' || resetDataLoading}
+            >
+              {resetDataLoading ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Trash2 className="mr-2 h-4 w-4" />
+              )}
+              {resetDataLoading ? 'Menghapus...' : 'Ya, Reset Sekarang'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
