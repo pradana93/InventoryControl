@@ -26,6 +26,7 @@ import {
   Upload,
   Loader2,
   Boxes,
+  ArrowRightLeft,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { id } from 'date-fns/locale';
@@ -120,6 +121,81 @@ export default function InventoryPage() {
   const handleExport = () => {
     const params = new URLSearchParams({ ent: entityFilter, asOf: asOfDate });
     window.open(`/api/inventory/export?${params.toString()}`, '_blank');
+  };
+
+  // Transfer stock state
+  const [transferLot, setTransferLot] = useState<StockLot | null>(null);
+  const [destRacks, setDestRacks] = useState<string[]>([]);
+  const [toRackId, setToRackId] = useState('');
+  const [transferQty, setTransferQty] = useState('');
+  const [transferLoading, setTransferLoading] = useState(false);
+  const [transferRacksLoading, setTransferRacksLoading] = useState(false);
+  const [transferError, setTransferError] = useState<string | null>(null);
+  const [transferSuccess, setTransferSuccess] = useState<string | null>(null);
+
+  const openTransfer = async (lot: StockLot) => {
+    setTransferLot(lot);
+    setToRackId('');
+    setTransferQty('');
+    setTransferError(null);
+    setTransferSuccess(null);
+    setDestRacks([]);
+    setTransferRacksLoading(true);
+    try {
+      const res = await fetch(
+        `/api/rack?action=master&ent=${encodeURIComponent(lot.entitas)}`
+      );
+      if (!res.ok) throw new Error('Gagal memuat daftar rak tujuan');
+      const master = await res.json();
+      const racks: string[] = (master?.racks || [])
+        .map((r: any) => String(r.rack || ''))
+        .filter((r: string) => r && r.toLowerCase() !== lot.rackId.toLowerCase())
+        .sort();
+      setDestRacks(racks);
+    } catch (e) {
+      setTransferError(e instanceof Error ? e.message : 'Gagal memuat daftar rak tujuan');
+    } finally {
+      setTransferRacksLoading(false);
+    }
+  };
+
+  const handleTransferSubmit = async () => {
+    if (!transferLot || !toRackId) return;
+    const qty = Number(transferQty);
+    if (!Number.isFinite(qty) || qty <= 0) {
+      setTransferError('Qty transfer harus lebih dari 0');
+      return;
+    }
+    if (qty > transferLot.qty) {
+      setTransferError(`Qty transfer melebihi stok tersedia (${transferLot.qty})`);
+      return;
+    }
+    setTransferLoading(true);
+    setTransferError(null);
+    setTransferSuccess(null);
+    try {
+      const res = await fetch('/api/inventory/transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          skuName: transferLot.skuName,
+          fromRackId: transferLot.rackId,
+          toRackId,
+          qty,
+          expiredDate: transferLot.expiredDate,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal melakukan transfer stok');
+      setTransferSuccess(
+        `Berhasil memindahkan ${json.qty} unit ${json.skuName} dari ${json.fromRackId} ke ${json.toRackId}.`
+      );
+      fetchData();
+    } catch (e) {
+      setTransferError(e instanceof Error ? e.message : 'Gagal melakukan transfer stok');
+    } finally {
+      setTransferLoading(false);
+    }
   };
 
   const handleImport = async () => {
@@ -286,6 +362,7 @@ export default function InventoryPage() {
                     <TableHead className="w-36">Nomor Rak</TableHead>
                     <TableHead className="w-28 text-right">Qty</TableHead>
                     <TableHead className="w-52 text-center">Tanggal Kadaluwarsa</TableHead>
+                    <TableHead className="w-36 text-center">Aksi</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -304,6 +381,16 @@ export default function InventoryPage() {
                       </TableCell>
                       <TableCell className={`text-center text-sm ${expClass(lot)}`}>
                         {formatDateLong(lot.expiredDate)}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => openTransfer(lot)}
+                          className="gap-1.5"
+                        >
+                          <ArrowRightLeft className="h-3.5 w-3.5" /> Transfer
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -395,6 +482,128 @@ export default function InventoryPage() {
               )}
               {importLoading ? 'Mengimpor...' : 'Import'}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Transfer Stock Dialog */}
+      <Dialog
+        open={transferLot !== null}
+        onOpenChange={(open) => {
+          if (!open) setTransferLot(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ArrowRightLeft className="h-5 w-5" /> Transfer Stok
+            </DialogTitle>
+            <DialogDescription>
+              Pindahkan qty lot ini ke rak tujuan lain dalam entitas yang
+              sama. Tanggal kedaluwarsa lot dipertahankan (FEFO aman).
+            </DialogDescription>
+          </DialogHeader>
+
+          {transferLot && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="rounded-lg border bg-muted/50 p-3">
+                  <p className="text-xs text-muted-foreground">Nama Barang</p>
+                  <p className="font-semibold">{transferLot.skuName}</p>
+                </div>
+                <div className="rounded-lg border bg-muted/50 p-3">
+                  <p className="text-xs text-muted-foreground">Tanggal Kadaluwarsa</p>
+                  <p className="font-semibold">{formatDateLong(transferLot.expiredDate)}</p>
+                </div>
+                <div className="rounded-lg border bg-muted/50 p-3">
+                  <p className="text-xs text-muted-foreground">Rak Asal</p>
+                  <p className="font-mono font-semibold">{transferLot.rackId}</p>
+                </div>
+                <div className="rounded-lg border bg-muted/50 p-3">
+                  <p className="text-xs text-muted-foreground">Stok Tersedia</p>
+                  <p className="font-semibold">{transferLot.qty.toLocaleString('id-ID')} unit</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="transfer-to-rack">Rak Tujuan <span className="text-destructive">*</span></Label>
+                <Select
+                  value={toRackId}
+                  onValueChange={setToRackId}
+                  disabled={transferRacksLoading || transferLoading}
+                >
+                  <SelectTrigger id="transfer-to-rack">
+                    <SelectValue
+                      placeholder={
+                        transferRacksLoading ? 'Memuat rak...' : 'Pilih rak tujuan'
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {destRacks.map((rack) => (
+                      <SelectItem key={rack} value={rack}>
+                        {rack}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {destRacks.length === 0 && !transferRacksLoading && (
+                  <p className="text-xs text-muted-foreground">
+                    Tidak ada rak tujuan lain pada entitas ini.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="transfer-qty">Qty Transfer <span className="text-destructive">*</span></Label>
+                <Input
+                  id="transfer-qty"
+                  type="number"
+                  min={1}
+                  max={transferLot.qty}
+                  placeholder={`Maks ${transferLot.qty}`}
+                  value={transferQty}
+                  onChange={(e) => setTransferQty(e.target.value)}
+                  disabled={transferLoading}
+                />
+              </div>
+
+              {transferError && (
+                <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive text-sm rounded-lg">
+                  {transferError}
+                </div>
+              )}
+              {transferSuccess && (
+                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm rounded-lg">
+                  {transferSuccess}
+                </div>
+              )}
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setTransferLot(null)}
+              disabled={transferLoading}
+            >
+              {transferSuccess ? 'Selesai' : 'Batal'}
+            </Button>
+            {!transferSuccess && (
+              <Button
+                type="button"
+                onClick={handleTransferSubmit}
+                disabled={!toRackId || !transferQty || transferLoading}
+              >
+                {transferLoading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowRightLeft className="mr-2 h-4 w-4" />
+                )}
+                {transferLoading ? 'Memindahkan...' : 'Transfer'}
+              </Button>
+            )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
